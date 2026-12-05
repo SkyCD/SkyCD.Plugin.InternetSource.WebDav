@@ -86,7 +86,6 @@
         "contentHash": "eqb4TbfAcyqN9ZiC1RPVq6gc3WF6GM6eWBYR2ODJ3/tJtOkqcR4YpM+jLebEcJbKkdrd54cI9Ck5nnvf/H6lYw==",
         "dependencies": {
           "Couchbase.Lite.Support.NetDesktop": "[4.1.3]",
-          "Microsoft.Extensions.DependencyInjection": "9.0.8",
           "SerialQueue": "2.1.0"
         }
       },
