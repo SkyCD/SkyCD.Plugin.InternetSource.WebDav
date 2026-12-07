@@ -8,7 +8,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::WebDav;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
 
@@ -25,7 +24,7 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     private readonly string scheme;
     private readonly int defaultPort;
     private readonly HttpMessageHandler? handler;
-    private readonly IPluginIconResolver? iconResolver;
+    private readonly Func<string, object> resolveEmoji;
 
     public WebDavCatalogConnector() : this("webdav", 80)
     {
@@ -38,21 +37,20 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     /// system proxy defaults and automatic redirects.
     /// </summary>
     public WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler = null)
-        : this(scheme, defaultPort, handler, null)
+        : this(scheme, defaultPort, handler, WebDavInternetSource.IconUnavailable)
     {
     }
 
     internal WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler,
-        IPluginIconResolver? iconResolver)
+        Func<string, object> resolveEmoji)
     {
         this.scheme = scheme;
         this.defaultPort = defaultPort;
         this.handler = handler;
-        this.iconResolver = iconResolver;
+        this.resolveEmoji = resolveEmoji ?? throw new ArgumentNullException(nameof(resolveEmoji));
     }
 
-    public object Icon => (iconResolver ?? throw new PluginIconResolutionException(Scheme))
-        .ResolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
+    public object Icon => resolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
 
     public string Scheme => scheme;
 
