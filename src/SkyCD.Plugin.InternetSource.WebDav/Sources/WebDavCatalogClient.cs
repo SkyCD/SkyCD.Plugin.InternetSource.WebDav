@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using global::WebDav;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using Avalonia.Media;
+using IconifyBundle;
 using SkyCD.Plugin.InternetSource.WebDav.Icons;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
@@ -44,9 +45,9 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
         this.handler = handler;
     }
 
-    private static readonly Lazy<IImage> GlobeIcon = new(() => TwemojiIcons.Load("globe-with-meridians"));
+    private static readonly Lazy<IImage> GlobeIcon = new(() => TwemojiIcons.Create(Twemoji.GlobeWithMeridians));
 
-    private static readonly Lazy<IImage> ShieldIcon = new(() => TwemojiIcons.Load("shield"));
+    private static readonly Lazy<IImage> ShieldIcon = new(() => TwemojiIcons.Create(Twemoji.Shield));
 
     public object Icon => scheme == "webdavs" ? ShieldIcon.Value : GlobeIcon.Value;
 
