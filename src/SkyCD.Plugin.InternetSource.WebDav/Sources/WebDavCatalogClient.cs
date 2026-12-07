@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::WebDav;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using Avalonia.Media;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
 
@@ -41,6 +42,22 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
         this.defaultPort = defaultPort;
         this.handler = handler;
     }
+
+    private static readonly DrawingImage GlobeIcon = new(
+        new GeometryDrawing
+        {
+            Pen = new Pen(Brushes.Gray, 1.8),
+            Geometry = PathGeometry.Parse("M22,12 A10,10 0 1 1 2,12 A10,10 0 1 1 22,12 Z M2,12 H22 M12,2 C5,8 5,16 12,22 C19,16 19,8 12,2 Z"),
+        });
+
+    private static readonly DrawingImage ShieldCheckIcon = new(
+        new GeometryDrawing
+        {
+            Pen = new Pen(Brushes.Gray, 1.8),
+            Geometry = PathGeometry.Parse("M12,2 L21,6 V11 C21,16 17,20 12,22 C7,20 3,16 3,11 V6 Z M8,12 L11,15 L16,9"),
+        });
+
+    public object Icon => scheme == "webdavs" ? ShieldCheckIcon : GlobeIcon;
 
     public string Scheme => scheme;
 

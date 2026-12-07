@@ -20,9 +20,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.20, 3.0.0-alpha.20]",
-        "resolved": "3.0.0-alpha.20",
-        "contentHash": "FPuCz4yIlbMjgXEa1BHxKT13fpgBMC08JYCKkioarakSH6Kh+pYQGaLCGgDr2aP6Urt8DDV2RL9RkHMtLYVuWQ=="
+        "requested": "[3.0.0-alpha.24, 3.0.0-alpha.24]",
+        "resolved": "3.0.0-alpha.24",
+        "contentHash": "ahHUa/JwkbtuLMTpSQgm3VPAIannYtFd3kLduH9Yr6KIeA3g3YR3NMs+tRT2yMlPwxrJWfnfbenwNbUCDnmfDQ=="
       },
       "xunit": {
         "type": "Direct",
@@ -950,6 +950,7 @@
       "skycd.plugin.internetsource.webdav": {
         "type": "Project",
         "dependencies": {
+          "Avalonia": "[12.1.6, )",
           "WebDav.Client": "[2.9.0, )"
         }
       },
