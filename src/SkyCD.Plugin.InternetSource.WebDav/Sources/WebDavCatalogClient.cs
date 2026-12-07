@@ -42,7 +42,7 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
         this.scheme = scheme;
         this.defaultPort = defaultPort;
         this.handler = handler;
-        this.iconResolver = iconResolver ?? throw new ArgumentNullException(nameof(iconResolver));
+        this.iconResolver = iconResolver;
     }
 
     public object Icon => iconResolver.ResolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
