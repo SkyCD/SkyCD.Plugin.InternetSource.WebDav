@@ -16,8 +16,8 @@ public sealed class WebDavInternetSource : IRemoteCatalogConnectorProvider, IRem
     {
         Connectors =
         [
-            new WebDavCatalogConnector("webdav", 80) { IconResolver = iconResolver },
-            new WebDavCatalogConnector("webdavs", 443) { IconResolver = iconResolver },
+            new WebDavCatalogConnector("webdav", 80, handler: null, iconResolver: iconResolver),
+            new WebDavCatalogConnector("webdavs", 443, handler: null, iconResolver: iconResolver),
         ];
     }
 

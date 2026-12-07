@@ -25,6 +25,7 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     private readonly string scheme;
     private readonly int defaultPort;
     private readonly HttpMessageHandler? handler;
+    private readonly IPluginIconResolver? iconResolver;
 
     public WebDavCatalogConnector() : this("webdav", 80)
     {
@@ -37,15 +38,20 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     /// system proxy defaults and automatic redirects.
     /// </summary>
     public WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler = null)
+        : this(scheme, defaultPort, handler, null)
+    {
+    }
+
+    internal WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler,
+        IPluginIconResolver? iconResolver)
     {
         this.scheme = scheme;
         this.defaultPort = defaultPort;
         this.handler = handler;
+        this.iconResolver = iconResolver;
     }
 
-    internal IPluginIconResolver? IconResolver { private get; init; }
-
-    public object Icon => (IconResolver ?? throw new PluginIconResolutionException(Scheme))
+    public object Icon => (iconResolver ?? throw new PluginIconResolutionException(Scheme))
         .ResolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
 
     public string Scheme => scheme;
