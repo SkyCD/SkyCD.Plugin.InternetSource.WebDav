@@ -63,7 +63,7 @@ public sealed class WebDavCatalogTransportTests
         await server.StartAsync();
 
         var location = Location(new Uri(server.Urls.Single()).Port, "/alias");
-        var connector = new WebDavCatalogConnector();
+        var connector = new WebDavCatalogConnector(RemoteCatalogTestSetup.Icons);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
         if (sameOrigin)
         {
@@ -117,7 +117,7 @@ public sealed class WebDavCatalogTransportTests
     }
 
     private static WebDavCatalogConnector Connector(FakeWebDavHandler handler) =>
-        new("webdav", 80, handler);
+        new("webdav", 80, RemoteCatalogTestSetup.Icons, handler);
 
     private static HttpResponseMessage Multistatus(string body) =>
         new(HttpStatusCode.MultiStatus)
@@ -563,7 +563,7 @@ public sealed class WebDavCatalogTransportTests
     {
         using var handler = new FakeWebDavHandler(_ =>
             Multistatus("<?xml version=\"1.0\"?><D:multistatus xmlns:D=\"DAV:\">" + SelfResponse + "</D:multistatus>"));
-        var connector = new WebDavCatalogConnector("webdavs", 443, handler);
+        var connector = new WebDavCatalogConnector("webdavs", 443, RemoteCatalogTestSetup.Icons, handler);
 
         using var session = connector.Connect(
             RemoteLocationParser.Parse("webdavs://127.0.0.1/pub/docs"), Credentials(), CancellationToken.None);

@@ -1,11 +1,21 @@
 using System.Runtime.CompilerServices;
 using SkyCD.Presentation.Scanning;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
 internal static class RemoteCatalogTestSetup
 {
+    internal static IPluginIconResolver Icons { get; } = new HeadlessIconResolver();
+
     [ModuleInitializer]
     internal static void Initialize() =>
-        RemoteCatalogProviderRegistry.SetEnabledProviders([new WebDavInternetSource()]);
+        RemoteCatalogProviderRegistry.SetEnabledProviders([new WebDavInternetSource(Icons)]);
+
+    private sealed class HeadlessIconResolver : IPluginIconResolver
+    {
+        public object ResolveEmoji(string emoji) => throw new PluginIconResolutionException(emoji);
+
+        public object ResolveImage(byte[] encodedImage) => throw new PluginIconResolutionException("encoded artwork");
+    }
 }
