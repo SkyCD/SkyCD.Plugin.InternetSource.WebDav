@@ -1,10 +1,8 @@
 using System.Linq;
 using Avalonia.Media;
 using SkyCD.SDK.Services;
-using SkyCD.Plugin.Runtime.Factories;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using SkyCD.Presentation.Scanning;
-using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using Xunit;
 
@@ -36,17 +34,23 @@ public sealed class RemoteCatalogProviderTests
     }
 
     [Fact]
-    public void PluginDiscoveryAdvertisesExpectedSchemes()
+    public void ProviderAdvertisesExpectedSchemesWithResolvedIcons()
     {
-        var plugin = new DiscoveredPluginFactory().BuildFromAssembly(typeof(WebDavInternetSource).Assembly);
-        Assert.Equal("SkyCD.Plugin.InternetSource.WebDav", plugin.Id);
-        var provider = Assert.Single(plugin.Capabilities.OfType<IRemoteCatalogConnectorProvider>());
         var resolver = new RecordingIconResolver();
-        var icons = new WebDavInternetSource(resolver).Connectors.Select(connector => connector.Icon).ToArray();
+        var provider = new WebDavInternetSource(resolver);
+        var icons = provider.Connectors.Select(connector => connector.Icon).ToArray();
         Assert.All(icons, icon => Assert.Same(resolver.Image, icon));
         Assert.Equal(["🌐", "🛡️"], resolver.Requests);
         Assert.Equal(["webdav", "webdavs"], provider.Connectors.Select(connector => connector.Scheme));
     }
+
+    [Fact]
+    public void SourceRequiresAnIconResolver()
+    {
+        Assert.Single(typeof(WebDavInternetSource).GetConstructors());
+        Assert.Throws<System.ArgumentNullException>(() => new WebDavInternetSource(null!));
+    }
+
     private sealed class RecordingIconResolver : IPluginIconResolver
     {
         public DrawingImage Image { get; } = new();

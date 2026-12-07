@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::WebDav;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
 
@@ -24,33 +25,27 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     private readonly string scheme;
     private readonly int defaultPort;
     private readonly HttpMessageHandler? handler;
-    private readonly Func<string, object> resolveEmoji;
+    private readonly IPluginIconResolver iconResolver;
 
-    public WebDavCatalogConnector() : this("webdav", 80)
+    public WebDavCatalogConnector(IPluginIconResolver iconResolver) : this("webdav", 80, iconResolver)
     {
     }
 
     /// <summary>
     /// Builds a connector for one WebDAV scheme. <paramref name="handler"/> replaces the default
-    /// transport (the test seam for a fake <see cref="HttpMessageHandler"/>); when null the
-    /// connector builds an <see cref="HttpClientHandler"/> with the supplied credentials,
-    /// system proxy defaults and automatic redirects.
+    /// transport; when null, the connector builds an <see cref="HttpClientHandler"/> with the
+    /// supplied credentials, system proxy defaults and automatic redirects.
     /// </summary>
-    public WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler = null)
-        : this(scheme, defaultPort, handler, WebDavInternetSource.IconUnavailable)
-    {
-    }
-
-    internal WebDavCatalogConnector(string scheme, int defaultPort, HttpMessageHandler? handler,
-        Func<string, object> resolveEmoji)
+    public WebDavCatalogConnector(string scheme, int defaultPort, IPluginIconResolver iconResolver,
+        HttpMessageHandler? handler = null)
     {
         this.scheme = scheme;
         this.defaultPort = defaultPort;
         this.handler = handler;
-        this.resolveEmoji = resolveEmoji ?? throw new ArgumentNullException(nameof(resolveEmoji));
+        this.iconResolver = iconResolver ?? throw new ArgumentNullException(nameof(iconResolver));
     }
 
-    public object Icon => resolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
+    public object Icon => iconResolver.ResolveEmoji(scheme == "webdavs" ? "🛡️" : "🌐");
 
     public string Scheme => scheme;
 
