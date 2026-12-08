@@ -3,7 +3,9 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>disable</ImplicitUsings>
         <Nullable>enable</Nullable>
-        <Version>0.1.1</Version>
+        <Version>0.1.2</Version>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+        <TargetsForTfmSpecificBuildOutput>$(TargetsForTfmSpecificBuildOutput);PackWebDavClient</TargetsForTfmSpecificBuildOutput>
         <RepositoryUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.WebDav</RepositoryUrl>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.InternetSource.WebDav</PackageProjectUrl>
         <PackageLicenseExpression>BSD-2-Clause</PackageLicenseExpression>
@@ -15,12 +17,21 @@
     </PropertyGroup>
     <ItemGroup>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
-        <PackageReference Include="WebDav.Client" Version="2.9.0"/>
+        <PackageReference Include="WebDav.Client" Version="2.9.0" GeneratePathProperty="true"/>
         <InternalsVisibleTo Include="SkyCD.Plugin.InternetSource.WebDav.Tests"/>
         <AssemblyMetadata Include="AuthorUrl" Value="https://sourceforge.net/projects/skycd/"/>
     </ItemGroup>
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
+        <None Include="$(PkgWebDav_Client)/LICENSE.txt" Pack="true" PackagePath="WebDav.Client.LICENSE.txt"/>
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>
+    <!-- The plugin installer extracts the payload without restoring NuGet dependencies. -->
+    <Target Name="PackWebDavClient" DependsOnTargets="ResolveReferences">
+        <ItemGroup>
+            <BuildOutputInPackage Include="@(ReferenceCopyLocalPaths)"
+                                  Condition="'%(ReferenceCopyLocalPaths.NuGetPackageId)' == 'WebDav.Client'"/>
+        </ItemGroup>
+        <Error Condition="'@(BuildOutputInPackage)' == ''" Text="The WebDAV runtime dependency was not resolved."/>
+    </Target>
 </Project>
