@@ -1,36 +1,28 @@
+using System.Threading.Tasks;
+using Avalonia.Controls;
+using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Capabilities.Sources;
 using System.Linq;
 using Avalonia.Media;
-using SkyCD.SDK.Services;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.Presentation.Scanning;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Services;
 using Xunit;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
 public sealed class RemoteCatalogProviderTests
 {
-    [Theory]
-    [InlineData("webdav://example.com/pub", "webdav", 80, "/pub")]
-    [InlineData("webdavs://example.com/pub", "webdavs", 443, "/pub")]
-    [InlineData("webdav://example.com:8080/a%20b/", "webdav", 8080, "/a b")]
-    public void Parse_WebDavSchemesAndNormalizesPath(string address, string scheme, int port, string path)
-    {
-        var location = RemoteLocationParser.Parse(address);
-        Assert.Equal(scheme, location.Scheme);
-        Assert.Equal(port, location.Port);
-        Assert.Equal(path, location.Path);
-    }
-
     [Fact]
-    public void Registry_WebDavSchemes_ResolveToTheWebDavConnector()
+    public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
     {
-        Assert.IsType<WebDavCatalogConnector>(RemoteCatalogProviderRegistry.Default.Get("webdav"));
-        Assert.IsType<WebDavCatalogConnector>(RemoteCatalogProviderRegistry.Default.Get("webdavs"));
-
-        // Plain HTTP(S) stays unclaimed so ordinary web pages cannot masquerade as sources.
-        Assert.Throws<RemoteSchemeNotSupportedException>(() => RemoteCatalogProviderRegistry.Default.Get("http"));
-        Assert.Throws<RemoteSchemeNotSupportedException>(() => RemoteCatalogProviderRegistry.Default.Get("https"));
+        var source = new WebDavInternetSource(new RecordingIconResolver());
+        Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
+        Assert.Contains("webdavs", source.SupportedFolderTypes);
+        using var page = Assert.IsType<PluginConfigurationPage>(await source.GetFormFieldsForCreateAsync(
+            "webdavs", "/catalog.skycd", null));
+        var setup = Assert.IsType<StackPanel>(page.Content);
+        var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
+        Assert.False(sync.IsChecked);
     }
 
     [Fact]
@@ -40,6 +32,7 @@ public sealed class RemoteCatalogProviderTests
         var provider = new WebDavInternetSource(resolver);
         var icons = provider.Connectors.Select(connector => connector.Icon).ToArray();
         Assert.All(icons, icon => Assert.Same(resolver.Image, icon));
+        Assert.All(provider.Connectors, connector => Assert.IsAssignableFrom<WebDavCatalogConnector>(connector));
         Assert.Equal(["🌐", "🛡️"], resolver.Requests);
         Assert.Equal(["webdav", "webdavs"], provider.Connectors.Select(connector => connector.Scheme));
     }

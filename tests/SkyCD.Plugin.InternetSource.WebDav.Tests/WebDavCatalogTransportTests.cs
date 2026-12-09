@@ -6,15 +6,16 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.Presentation.Scanning;
-using SkyCD.UI.Localization;
 using Xunit;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
@@ -31,7 +32,7 @@ public sealed class WebDavCatalogTransportTests
     // ------------------------------------------------------------------ helpers
 
     private static RemoteLocation Location(int port, string path = "/pub/docs") =>
-        RemoteLocationParser.Parse($"webdav://127.0.0.1:{port}{path}");
+        new("webdav", "127.0.0.1", port, path, $"webdav://127.0.0.1:{port}{path}");
 
     private static RemoteCredentials Credentials(string? password = Password, bool anonymous = false) =>
         new(Username, password, anonymous);
@@ -75,6 +76,72 @@ public sealed class WebDavCatalogTransportTests
             Assert.Throws<RemoteAuthenticationException>(() => connector.Connect(location, Credentials(), timeout.Token));
             Assert.Equal([string.Empty], receivedAuth);
         }
+    }
+
+    [Fact]
+    public async Task RegisteredFolderTransfersWithoutAutomaticSyncAndStopsOnUnregister()
+    {
+        await using var server = WebApplication.CreateSlimBuilder().Build();
+        server.Urls.Add("http://127.0.0.1:0");
+        var requests = new ConcurrentQueue<string>();
+        server.MapMethods("/pub/docs/", ["PROPFIND"], () =>
+        {
+            requests.Enqueue("probe");
+            return Results.Text(ListingBody, "application/xml", statusCode: StatusCodes.Status207MultiStatus);
+        });
+        server.MapGet("/pub/docs/file.txt", () =>
+        {
+            requests.Enqueue("file");
+            return Results.Text("document");
+        });
+        await server.StartAsync();
+        var location = Location(new Uri(server.Urls.Single()).Port);
+        var source = new WebDavInternetSource(RemoteCatalogTestSetup.Icons, new CatalogWithoutWrites());
+        var token = new TestToken();
+        var folder = new CatalogRecord("source", "Shared", CatalogRecordKind.Folder)
+        {
+            SourceType = "webdav",
+            Properties = new Dictionary<string, object?>
+            {
+                ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
+                ["skycd.remote_initial_listing_complete"] = true
+            }
+        };
+        await source.RegisterAsync(folder, token, CancellationToken.None);
+        Assert.Empty(requests);
+
+        var files = Assert.IsAssignableFrom<IRemoteCatalogFileSession>(source);
+        using var destination = new MemoryStream();
+        await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
+            files.CopyFileToAsync("/source/pub/other/file.txt", destination, CancellationToken.None));
+        Assert.Empty(requests);
+
+        await files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None);
+        Assert.Equal("document", Encoding.UTF8.GetString(destination.ToArray()));
+        Assert.Equal(new[] { "probe", "file" }, requests);
+
+        await source.UnregisterAsync(token, CancellationToken.None);
+        await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
+            files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
+    }
+
+    private sealed class TestToken : ICatalogMediaToken;
+
+    private sealed class CatalogWithoutWrites : ICatalogService
+    {
+        public string? OpenedCatalogPath => null;
+
+        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     [Theory]
@@ -224,7 +291,7 @@ public sealed class WebDavCatalogTransportTests
     }
 
     [Fact]
-    public void Scan_IncludesFilesWithLiteralBackslashesAndCountsTheirBytes()
+    public void ListDirectory_PreservesLiteralBackslashesAndFileSize()
     {
         var listing = ListingBody
             .Replace("file%20one.txt", "with%5Cbackslash.txt", StringComparison.Ordinal)
@@ -240,19 +307,16 @@ public sealed class WebDavCatalogTransportTests
 
             return request.RequestUri.AbsolutePath == "/pub/docs/" ? Multistatus(listing) : Status(HttpStatusCode.NotFound);
         });
-        var scanner = new RemoteCatalogScanner(Connector(handler));
-
-        var result = scanner.ScanDetailed(new RemoteScanOptions("webdav://127.0.0.1:2121/pub/docs",
-            username: null, password: null, anonymous: true, mediaName: null, targetParentId: null,
-            includeExtendedInfo: true));
-
-        var file = Assert.Single(result.Documents, entry => entry.Name == @"with\backslash.txt");
+        using var session = Connector(handler).Connect(Location(2121), Credentials(anonymous: true),
+            CancellationToken.None);
+        var entries = session.ListDirectory("/pub/docs");
+        var file = Assert.Single(entries, entry => !entry.IsDirectory);
+        Assert.Equal(@"with\backslash.txt", file.Name);
         Assert.Equal(42, file.Size);
-        Assert.Equal(@"/pub/docs/with\backslash.txt", file.Properties["FullName"]);
-        Assert.Equal(42, result.Documents[0].Size);
-        Assert.Contains(result.Documents, entry => entry.Name == @"nested\collection");
+        var directory = Assert.Single(entries, entry => entry.IsDirectory);
+        Assert.Equal(@"nested\collection", directory.Name);
+        Assert.Empty(session.ListDirectory(directory.FullName));
         Assert.Contains(handler.RequestLines, request => request.Contains("/nested%5Ccollection/", StringComparison.Ordinal));
-        Assert.Equal(0, result.Statistics.Failed);
     }
 
     [Fact]
@@ -389,7 +453,7 @@ public sealed class WebDavCatalogTransportTests
             connector.Connect(Location(2121), Credentials(wrongPassword), CancellationToken.None));
 
         Assert.Equal(
-            LocalizationService.Current.Get(TextKeys.WebDavAuthenticationFailed),
+            RemoteCatalogMessages.Provider.Get(RemoteCatalogMessageKeys.WebDavAuthenticationFailed),
             exception.Message);
         Assert.DoesNotContain(wrongPassword, exception.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(Password, exception.ToString(), StringComparison.Ordinal);
@@ -433,7 +497,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteListingNotSupportedException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.Equal(
-            LocalizationService.Current.Format(TextKeys.WebDavListingNotSupported, "/pub/docs"),
+            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavListingNotSupported, "/pub/docs"),
             exception.Message);
     }
 
@@ -476,7 +540,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteConnectionException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.StartsWith(
-            LocalizationService.Current.Format(TextKeys.WebDavConnectionFailed, "127.0.0.1:2121"),
+            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavConnectionFailed, "127.0.0.1:2121"),
             exception.Message,
             StringComparison.Ordinal);
         Assert.Contains("503", exception.Message, StringComparison.Ordinal);
@@ -566,7 +630,7 @@ public sealed class WebDavCatalogTransportTests
         var connector = new WebDavCatalogConnector("webdavs", 443, RemoteCatalogTestSetup.Icons, handler);
 
         using var session = connector.Connect(
-            RemoteLocationParser.Parse("webdavs://127.0.0.1/pub/docs"), Credentials(), CancellationToken.None);
+            new RemoteLocation("webdavs", "127.0.0.1", 443, "/pub/docs", "webdavs://127.0.0.1/pub/docs"), Credentials(), CancellationToken.None);
         Assert.NotNull(session);
         Assert.Contains("https://127.0.0.1/pub/docs/", handler.RequestLines[0], StringComparison.Ordinal);
     }
