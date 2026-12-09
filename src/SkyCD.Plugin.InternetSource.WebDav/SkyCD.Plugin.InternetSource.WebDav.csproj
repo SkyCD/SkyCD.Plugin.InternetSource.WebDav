@@ -16,6 +16,7 @@
         <Description>Browse and catalog files on WebDAV and secure WebDAV servers.</Description>
     </PropertyGroup>
     <ItemGroup>
+        <PackageReference Include="Avalonia" Version="12.1.6"/>
         <PackageReference Include="SkyCD.SDK" Version="[$(SkyCdSdkVersion)]" PrivateAssets="all"/>
         <PackageReference Include="WebDav.Client" Version="2.9.0" GeneratePathProperty="true"/>
         <InternalsVisibleTo Include="SkyCD.Plugin.InternetSource.WebDav.Tests"/>

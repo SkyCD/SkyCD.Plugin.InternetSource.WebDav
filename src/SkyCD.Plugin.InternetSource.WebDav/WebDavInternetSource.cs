@@ -6,11 +6,12 @@ using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav;
 
-public sealed class WebDavInternetSource : IRemoteCatalogConnectorProvider
+public sealed partial class WebDavInternetSource : IRemoteCatalogConnectorProvider, SkyCD.SDK.Capabilities.Sources.ILiveSource, SkyCD.SDK.Capabilities.IHasSecretProperties
 {
-    public WebDavInternetSource(IPluginIconResolver iconResolver)
+    public WebDavInternetSource(IPluginIconResolver iconResolver, ICatalogService? catalog = null)
     {
         ArgumentNullException.ThrowIfNull(iconResolver);
+        this.catalog = catalog;
         Connectors =
         [
             new WebDavCatalogConnector("webdav", 80, iconResolver),

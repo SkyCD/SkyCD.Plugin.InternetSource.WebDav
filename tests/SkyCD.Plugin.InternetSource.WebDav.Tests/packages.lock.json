@@ -996,6 +996,7 @@
       "skycd.plugin.internetsource.webdav": {
         "type": "Project",
         "dependencies": {
+          "Avalonia": "[12.1.6, )",
           "WebDav.Client": "[2.9.0, )"
         }
       },
