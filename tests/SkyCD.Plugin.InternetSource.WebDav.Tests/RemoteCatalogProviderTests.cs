@@ -32,7 +32,7 @@ public sealed class RemoteCatalogProviderTests
         var provider = new WebDavInternetSource(resolver);
         var icons = provider.Connectors.Select(connector => connector.Icon).ToArray();
         Assert.All(icons, icon => Assert.Same(resolver.Image, icon));
-        Assert.All(provider.Connectors, connector => Assert.IsType<WebDavCatalogConnector>(connector));
+        Assert.All(provider.Connectors, connector => Assert.IsAssignableFrom<WebDavCatalogConnector>(connector));
         Assert.Equal(["🌐", "🛡️"], resolver.Requests);
         Assert.Equal(["webdav", "webdavs"], provider.Connectors.Select(connector => connector.Scheme));
     }

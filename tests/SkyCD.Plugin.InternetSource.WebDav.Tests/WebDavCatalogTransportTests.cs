@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.UI.Localization;
 using Xunit;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 
@@ -385,7 +384,7 @@ public sealed class WebDavCatalogTransportTests
             connector.Connect(Location(2121), Credentials(wrongPassword), CancellationToken.None));
 
         Assert.Equal(
-            LocalizationService.Current.Get(TextKeys.WebDavAuthenticationFailed),
+            RemoteCatalogMessages.Provider.Get(RemoteCatalogMessageKeys.WebDavAuthenticationFailed),
             exception.Message);
         Assert.DoesNotContain(wrongPassword, exception.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(Password, exception.ToString(), StringComparison.Ordinal);
@@ -429,7 +428,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteListingNotSupportedException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.Equal(
-            LocalizationService.Current.Format(TextKeys.WebDavListingNotSupported, "/pub/docs"),
+            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavListingNotSupported, "/pub/docs"),
             exception.Message);
     }
 
@@ -472,7 +471,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteConnectionException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.StartsWith(
-            LocalizationService.Current.Format(TextKeys.WebDavConnectionFailed, "127.0.0.1:2121"),
+            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavConnectionFailed, "127.0.0.1:2121"),
             exception.Message,
             StringComparison.Ordinal);
         Assert.Contains("503", exception.Message, StringComparison.Ordinal);

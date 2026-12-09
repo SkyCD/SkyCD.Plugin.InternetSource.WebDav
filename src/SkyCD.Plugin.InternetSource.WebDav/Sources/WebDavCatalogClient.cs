@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
 /// contract and onto the SkyCD exception semantics. One instance serves one scheme:
 /// <c>webdav://</c> (HTTP) or <c>webdavs://</c> (HTTPS).
 /// </summary>
-public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
+internal sealed class WebDavCatalogConnector
 {
     private readonly string scheme;
     private readonly int defaultPort;
@@ -36,7 +36,7 @@ public sealed class WebDavCatalogConnector : IRemoteCatalogConnector
     /// transport; when null, the connector builds an <see cref="HttpClientHandler"/> with the
     /// supplied credentials, system proxy defaults and automatic redirects.
     /// </summary>
-    public WebDavCatalogConnector(string scheme, int defaultPort, IPluginIconResolver iconResolver,
+    internal WebDavCatalogConnector(string scheme, int defaultPort, IPluginIconResolver iconResolver,
         HttpMessageHandler? handler = null)
     {
         this.scheme = scheme;
