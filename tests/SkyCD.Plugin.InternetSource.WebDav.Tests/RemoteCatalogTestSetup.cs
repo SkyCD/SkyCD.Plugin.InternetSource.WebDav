@@ -1,5 +1,3 @@
-using System.Runtime.CompilerServices;
-using SkyCD.Presentation.Scanning;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
@@ -7,10 +5,6 @@ namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 internal static class RemoteCatalogTestSetup
 {
     internal static IPluginIconResolver Icons { get; } = new HeadlessIconResolver();
-
-    [ModuleInitializer]
-    internal static void Initialize() =>
-        RemoteCatalogProviderRegistry.SetEnabledProviders([new WebDavInternetSource(Icons)]);
 
     private sealed class HeadlessIconResolver : IPluginIconResolver
     {

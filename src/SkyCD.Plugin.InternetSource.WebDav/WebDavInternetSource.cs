@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav;
 
-public sealed class WebDavInternetSource : IRemoteCatalogConnectorProvider, IRemoteConnectionUiCapability
+public sealed class WebDavInternetSource : IRemoteCatalogConnectorProvider
 {
     public WebDavInternetSource(IPluginIconResolver iconResolver)
     {
@@ -20,6 +19,4 @@ public sealed class WebDavInternetSource : IRemoteCatalogConnectorProvider, IRem
     }
 
     public IReadOnlyList<IRemoteCatalogConnector> Connectors { get; }
-
-    public IReadOnlyCollection<string> Schemes { get; } = ["webdav", "webdavs"];
 }
