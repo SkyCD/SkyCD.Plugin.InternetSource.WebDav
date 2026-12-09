@@ -6,6 +6,7 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
+using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -13,6 +14,8 @@ using Microsoft.AspNetCore.Http;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using Xunit;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
@@ -73,6 +76,72 @@ public sealed class WebDavCatalogTransportTests
             Assert.Throws<RemoteAuthenticationException>(() => connector.Connect(location, Credentials(), timeout.Token));
             Assert.Equal([string.Empty], receivedAuth);
         }
+    }
+
+    [Fact]
+    public async Task RegisteredFolderTransfersWithoutAutomaticSyncAndStopsOnUnregister()
+    {
+        await using var server = WebApplication.CreateSlimBuilder().Build();
+        server.Urls.Add("http://127.0.0.1:0");
+        var requests = new ConcurrentQueue<string>();
+        server.MapMethods("/pub/docs/", ["PROPFIND"], () =>
+        {
+            requests.Enqueue("probe");
+            return Results.Text(ListingBody, "application/xml", statusCode: StatusCodes.Status207MultiStatus);
+        });
+        server.MapGet("/pub/docs/file.txt", () =>
+        {
+            requests.Enqueue("file");
+            return Results.Text("document");
+        });
+        await server.StartAsync();
+        var location = Location(new Uri(server.Urls.Single()).Port);
+        var source = new WebDavInternetSource(RemoteCatalogTestSetup.Icons, new CatalogWithoutWrites());
+        var token = new TestToken();
+        var folder = new CatalogRecord("source", "Shared", CatalogRecordKind.Folder)
+        {
+            SourceType = "webdav",
+            Properties = new Dictionary<string, object?>
+            {
+                ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
+                ["skycd.remote_initial_listing_complete"] = true
+            }
+        };
+        await source.RegisterAsync(folder, token, CancellationToken.None);
+        Assert.Empty(requests);
+
+        var files = Assert.IsAssignableFrom<IRemoteCatalogFileSession>(source);
+        using var destination = new MemoryStream();
+        await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
+            files.CopyFileToAsync("/source/pub/other/file.txt", destination, CancellationToken.None));
+        Assert.Empty(requests);
+
+        await files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None);
+        Assert.Equal("document", Encoding.UTF8.GetString(destination.ToArray()));
+        Assert.Equal(new[] { "probe", "file" }, requests);
+
+        await source.UnregisterAsync(token, CancellationToken.None);
+        await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
+            files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
+    }
+
+    private sealed class TestToken : ICatalogMediaToken;
+
+    private sealed class CatalogWithoutWrites : ICatalogService
+    {
+        public string? OpenedCatalogPath => null;
+
+        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
     }
 
     [Theory]
