@@ -25,6 +25,7 @@
     <ItemGroup>
         <None Include="../../LICENSE;../../README.md" Pack="true" PackagePath=""/>
         <None Include="$(PkgWebDav_Client)/LICENSE.txt" Pack="true" PackagePath="WebDav.Client.LICENSE.txt"/>
+        <EmbeddedResource Include="Translations/*.yaml" />
         <EmbeddedResource Include="Assets/icon.ico" LogicalName="SkyCD.Plugin.Icon.ico"/>
     </ItemGroup>
     <!-- The plugin installer extracts the payload without restoring NuGet dependencies. -->

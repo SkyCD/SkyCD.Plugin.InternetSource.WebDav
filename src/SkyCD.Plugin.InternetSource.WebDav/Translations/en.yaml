@@ -1,0 +1,7 @@
+errors:
+  authentication_failed: "The WebDAV server did not accept the credentials."
+  connection_failed: "Could not connect to the WebDAV server at {0}:{1}."
+  credentials_required: "Enter the credentials required by the server."
+  directory_missing: "WebDAV folder „{0}“ was not found."
+  invalid_server: "Enter a valid server host and port."
+  setup_failed: "WebDAV setup failed: {0}"

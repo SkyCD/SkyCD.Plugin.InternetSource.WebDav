@@ -3,9 +3,11 @@ using Avalonia.Controls;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Sources;
 using System.Linq;
+using System.Collections.Generic;
 using Avalonia.Media;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using SkyCD.SDK.Services;
+using SkyCD.SDK.Localization;
 using Xunit;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
@@ -42,6 +44,40 @@ public sealed class RemoteCatalogProviderTests
     {
         Assert.Single(typeof(WebDavInternetSource).GetConstructors());
         Assert.Throws<System.ArgumentNullException>(() => new WebDavInternetSource(null!));
+    }
+
+    [Fact]
+    public async Task InvalidServerUsesTheRegisteredPluginCatalog()
+    {
+        var registry = new RecordingRegistry();
+        var provider = new WebDavInternetSource(new RecordingIconResolver(),
+            translations: new LithuanianTranslations(), registry: registry);
+        using var page = Assert.IsType<PluginConfigurationPage>(await provider.GetFormFieldsForCreateAsync(
+            "webdav", null, null));
+
+        var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
+        Assert.Contains("Enter a valid server host and port.", catalog.GetCatalog("en"));
+        Assert.Contains(LithuanianTranslations.InvalidServer, catalog.GetCatalog("lt"));
+        var result = await page.AcceptAsync();
+        Assert.False(result.Success);
+        Assert.Equal(LithuanianTranslations.InvalidServer, result.Error);
+    }
+
+    private sealed class RecordingRegistry : ITranslationRegistry
+    {
+        public EmbeddedTranslationCatalog? Catalog { get; private set; }
+
+        public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Catalog = catalog;
+    }
+
+    private sealed class LithuanianTranslations : ITranslationProvider
+    {
+        internal const string InvalidServer = "Įveskite tinkamą serverio adresą ir prievadą.";
+
+        public IReadOnlyDictionary<string, string> GetTranslations() => new Dictionary<string, string>();
+
+        public string Format(string key, params object[] arguments) =>
+            key == "errors.invalid_server" ? InvalidServer : key;
     }
 
     private sealed class RecordingIconResolver : IPluginIconResolver

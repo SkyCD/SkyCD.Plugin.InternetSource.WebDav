@@ -61,7 +61,7 @@ public sealed partial class WebDavInternetSource
                 !int.TryParse(port.Text, NumberStyles.None, CultureInfo.InvariantCulture, out var portNumber) ||
                 portNumber is < 1 or > 65535)
             {
-                return new PluginConfigurationResult { Success = false, Error = "Enter a valid server host and port." };
+                return new PluginConfigurationResult { Success = false, Error = SetupError("errors.invalid_server", "Enter a valid server host and port.") };
             }
 
             var location = new RemoteLocation(connector.Scheme, server, portNumber, connector.NormalizePath(path.Text),
@@ -71,7 +71,7 @@ public sealed partial class WebDavInternetSource
                 useAnonymous);
             if (!connector.CanConfirmCredentials(credentials))
             {
-                return new PluginConfigurationResult { Success = false, Error = "Enter the credentials required by the server." };
+                return new PluginConfigurationResult { Success = false, Error = SetupError("errors.credentials_required", "Enter the credentials required by the server.") };
             }
 
             try
@@ -93,10 +93,27 @@ public sealed partial class WebDavInternetSource
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                return new PluginConfigurationResult { Success = false, Error = SecretSanitizer.Sanitize(exception.Message) };
+                return new PluginConfigurationResult { Success = false, Error = DescribeConnectionFailure(exception, location) };
             }
         }));
     }
+
+    private string DescribeConnectionFailure(Exception exception, RemoteLocation location)
+    {
+        var fallback = SecretSanitizer.Sanitize(exception.Message);
+        return exception switch
+        {
+            RemoteAuthenticationException => SetupError("errors.authentication_failed", fallback),
+            RemoteConnectionException => SetupError("errors.connection_failed", fallback, location.Host, location.Port),
+            RemoteDirectoryNotFoundException => SetupError("errors.directory_missing", fallback, SecretSanitizer.Sanitize(location.Path)),
+            _ => SetupError("errors.setup_failed", fallback, fallback)
+        };
+    }
+
+    private string SetupError(string key, string fallback, params object[] arguments) =>
+        translations?.Format(key, arguments) is { } localized && localized != key
+            ? localized
+            : fallback;
 
     private static TextBox AddField(Panel fields, string label, string? value = null, bool secret = false)
     {

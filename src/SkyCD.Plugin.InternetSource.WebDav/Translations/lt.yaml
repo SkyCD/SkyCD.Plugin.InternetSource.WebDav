@@ -1,0 +1,7 @@
+errors:
+  authentication_failed: "„WebDAV“ serveris nepriėmė prisijungimo duomenų."
+  connection_failed: "Nepavyko prisijungti prie „WebDAV“ serverio adresu {0}:{1}."
+  credentials_required: "Įveskite serveriui reikalingus prisijungimo duomenis."
+  directory_missing: "„WebDAV“ aplankas „{0}“ nerastas."
+  invalid_server: "Įveskite tinkamą serverio adresą ir prievadą."
+  setup_failed: "Nepavyko nustatyti „WebDAV“ šaltinio: {0}"
