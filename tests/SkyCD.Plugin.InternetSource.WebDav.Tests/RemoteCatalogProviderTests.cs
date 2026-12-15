@@ -49,13 +49,13 @@ public sealed class RemoteCatalogProviderTests
     [Fact]
     public async Task InvalidServerUsesTheRegisteredPluginCatalog()
     {
-        var registry = new RecordingRegistry();
+        var translations = new LithuanianTranslations();
         var provider = new WebDavInternetSource(new RecordingIconResolver(),
-            translations: new LithuanianTranslations(), registry: registry);
+            translations: translations);
         using var page = Assert.IsType<PluginConfigurationPage>(await provider.GetFormFieldsForCreateAsync(
             "webdav", null, null));
 
-        var catalog = Assert.IsType<EmbeddedTranslationCatalog>(registry.Catalog);
+        var catalog = Assert.IsType<EmbeddedTranslationCatalog>(translations.Catalog);
         Assert.Contains("Enter a valid server host and port.", catalog.GetCatalog("en"));
         Assert.Contains(LithuanianTranslations.InvalidServer, catalog.GetCatalog("lt"));
         var result = await page.AcceptAsync();
@@ -63,15 +63,19 @@ public sealed class RemoteCatalogProviderTests
         Assert.Equal(LithuanianTranslations.InvalidServer, result.Error);
     }
 
-    private sealed class RecordingRegistry : ITranslationRegistry
+    private sealed class LithuanianTranslations : ITranslationService
     {
         public EmbeddedTranslationCatalog? Catalog { get; private set; }
 
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Catalog = catalog;
-    }
 
-    private sealed class LithuanianTranslations : ITranslationProvider
-    {
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+            ConfiguredAutomaticTranslators => [];
+
+        public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
+            string? langFrom, string langTo, System.Threading.CancellationToken cancellationToken = default)
+            => throw new System.NotSupportedException();
+
         internal const string InvalidServer = "Įveskite tinkamą serverio adresą ir prievadą.";
 
         public IReadOnlyDictionary<string, string> GetTranslations() => new Dictionary<string, string>();

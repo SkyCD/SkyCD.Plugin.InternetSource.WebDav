@@ -9,15 +9,15 @@ namespace SkyCD.Plugin.InternetSource.WebDav;
 
 public sealed partial class WebDavInternetSource : SkyCD.SDK.Capabilities.Sources.ILiveSource, SkyCD.SDK.Capabilities.IHasSecretProperties, IRemoteCatalogFileSession
 {
-    private readonly ITranslationProvider? translations;
+    private readonly ITranslationService? translations;
 
     public WebDavInternetSource(IPluginIconResolver iconResolver, ICatalogService? catalog = null,
-        ITranslationProvider? translations = null, ITranslationRegistry? registry = null)
+        ITranslationService? translations = null)
     {
         ArgumentNullException.ThrowIfNull(iconResolver);
         this.catalog = catalog;
         this.translations = translations;
-        registry?.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(WebDavInternetSource).Assembly,
+        translations?.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(WebDavInternetSource).Assembly,
             "SkyCD.Plugin.InternetSource.WebDav.Translations."));
         Connectors =
         [

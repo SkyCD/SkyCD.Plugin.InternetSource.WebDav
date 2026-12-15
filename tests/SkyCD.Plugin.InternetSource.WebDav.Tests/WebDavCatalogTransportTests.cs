@@ -129,6 +129,8 @@ public sealed class WebDavCatalogTransportTests
 
     private sealed class CatalogWithoutWrites : ICatalogService
     {
+        public System.Linq.IQueryable<CatalogRecord> QueryDocuments() => throw new System.NotSupportedException();
+
         public string? OpenedCatalogPath => null;
 
         public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken) =>
