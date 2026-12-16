@@ -75,6 +75,6 @@ If something goes wrong, the setup form reports it before the folder is created:
   [marketplace manifest](https://skycd.github.io/SkyCD.Plugin.InternetSource.WebDav/plugins.json) ·
   [NuGet service index](https://skycd.github.io/SkyCD.Plugin.InternetSource.WebDav/index.json).
 
-This plugin is BSD-2-Clause licensed. Its WebDAV transport is built on the
+Its WebDAV transport is built on the
 [WebDavClient](https://github.com/skazantsev/WebDavClient) package (MIT), whose license text is
 shipped inside the plugin package as `WebDav.Client.LICENSE.txt`.
