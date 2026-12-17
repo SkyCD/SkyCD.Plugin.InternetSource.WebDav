@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Http;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using Xunit;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
 using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Services;
 
@@ -127,8 +128,13 @@ public sealed class WebDavCatalogTransportTests
 
     private sealed class TestToken : ICatalogMediaToken;
 
-    private sealed class CatalogWithoutWrites : ICatalogService
+    private sealed class CatalogWithoutWrites : ICatalogService, ICatalogRepository
     {
+        public string Id => "test";
+        public ICatalogRepository GetCatalogRepository(string? catalogId = null) => this;
+        public ICatalogRepository CreateTemporaryCatalogRepository() => throw new NotSupportedException();
+        public void Dispose() { }
+
         public System.Linq.IQueryable<CatalogRecord> QueryDocuments() => throw new System.NotSupportedException();
 
         public string? OpenedCatalogPath => null;
