@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using global::WebDav;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;

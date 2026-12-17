@@ -12,6 +12,7 @@ using SkyCD.SDK.Capabilities.Catalog;
 using SkyCD.SDK.Capabilities.Configuration;
 using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
 using SkyCD.SDK.Services;
 
 namespace SkyCD.Plugin.InternetSource.WebDav;
@@ -122,23 +123,24 @@ public sealed partial class WebDavInternetSource
 
         var records = await Task.Run(() => ReadRecords(transport, connection, folder.Id, cancellationToken), cancellationToken)
             .ConfigureAwait(false);
+        using var repository = catalog.GetCatalogRepository();
         foreach (var record in records.Values)
         {
-            await catalog.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
+            await repository.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
         }
 
-        await foreach (var record in catalog.ReadDocumentsAsync(cancellationToken).ConfigureAwait(false))
+        await foreach (var record in repository.ReadDocumentsAsync(cancellationToken).ConfigureAwait(false))
         {
             if (Equals(record.Properties.GetValueOrDefault(SourceFolderId), folder.Id) &&
                 record.Properties.GetValueOrDefault(RemoteRecordId) is string id && !records.ContainsKey(id))
             {
-                await catalog.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
+                await repository.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!listed)
         {
-            await catalog.UpsertAsync(token, folder with
+            await repository.UpsertAsync(token, folder with
             {
                 Properties = new Dictionary<string, object?> { [InitialListingComplete] = true }
             }, cancellationToken).ConfigureAwait(false);
