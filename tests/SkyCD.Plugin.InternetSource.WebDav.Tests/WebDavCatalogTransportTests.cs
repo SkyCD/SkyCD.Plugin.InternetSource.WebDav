@@ -103,7 +103,7 @@ public sealed class WebDavCatalogTransportTests
         var folder = new CatalogRecord("source", "Shared", CatalogRecordKind.Folder)
         {
             SourceType = "webdav",
-            Properties = new Dictionary<string, object?>
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
                 [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
                 {
