@@ -7,7 +7,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -108,7 +107,13 @@ public sealed class WebDavCatalogTransportTests
                 [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
                 {
                     IsEnabled = false,
-                    Connection = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
+                    ConnectionType = location.Scheme,
+                    Host = location.Host,
+                    Port = location.Port,
+                    Path = location.Path,
+                    Username = Credentials().Username,
+                    Password = Credentials().Password,
+                    Anonymous = Credentials().Anonymous,
                     InitialListingComplete = true
                 }
             }

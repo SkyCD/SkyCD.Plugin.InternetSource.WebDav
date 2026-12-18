@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using SkyCD.SDK.Capabilities.Configuration;
@@ -14,6 +15,22 @@ namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
 public sealed class RemoteCatalogProviderTests
 {
+    [Fact]
+    public void SetupSavesConnectionFieldsAndDeclaresCredentialsSecret()
+    {
+        var source = new WebDavInternetSource(new RecordingIconResolver());
+        var location = new RemoteLocation("webdavs", "example.com", 443, "/share", "webdavs://example.com/share");
+        var settings = WebDavInternetSource.CreateSettings(location, new RemoteCredentials("alice", "secret", false), syncEnabled: true);
+        Assert.Equal("webdavs", settings["connectionType"]);
+        Assert.Equal("example.com", settings["host"]);
+        Assert.Equal("443", settings["port"]);
+        Assert.Equal("/share", settings["path"]);
+        Assert.Equal("alice", settings["username"]);
+        Assert.Equal("secret", settings["password"]);
+        Assert.Contains("skycd.live_source_configuration.username", source.SecretPropertiesNames);
+        Assert.Contains("skycd.live_source_configuration.password", source.SecretPropertiesNames);
+    }
+
     [Fact]
     public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
     {
