@@ -1,3 +1,4 @@
+using SkyCD.Plugin.InternetSource.WebDav.Configuration;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -104,10 +105,11 @@ public sealed class WebDavCatalogTransportTests
             SourceType = "webdav",
             Properties = new Dictionary<string, object?>
             {
-                [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?>
+                [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
                 {
-                    ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
-                    ["skycd.remote_initial_listing_complete"] = true
+                    IsEnabled = false,
+                    Connection = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
+                    InitialListingComplete = true
                 }
             }
         };

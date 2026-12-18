@@ -23,7 +23,6 @@ public sealed partial class WebDavInternetSource
 {
     private const string ConnectionProperty = "skycd.remote_connection";
     private const string InitialListingComplete = "skycd.remote_initial_listing_complete";
-    private const string SyncEnabled = "skycd.remote_sync_enabled";
     private const string RemoteRecordId = "skycd.remote_record_id";
     private const string SourceFolderId = "skycd.remote_source_folder_id";
     private readonly ICatalogService? catalog;
@@ -79,7 +78,7 @@ public sealed partial class WebDavInternetSource
                     Settings = new Dictionary<string, string?>
                     {
                         [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
-                        [SyncEnabled] = (fields.Sync.IsChecked == true).ToString()
+                        [LiveSourceConfiguration.IsEnabledProperty] = (fields.Sync.IsChecked == true).ToString()
                     }
                 };
             }
@@ -109,8 +108,9 @@ public sealed partial class WebDavInternetSource
 
     public async Task RegisterAsync(CatalogRecord folder, ICatalogMediaToken token, CancellationToken cancellationToken)
     {
-        var configuration = (WebDavSourceConfiguration)LiveSourceConfiguration.Parse(folder.Properties, ConfigurationModelType);
-        if (catalog is null || configuration.Connection is not string saved ||
+        if (catalog is null ||
+            folder.Properties.GetValueOrDefault(KnownPropertyKeys.LiveSourceConfiguration) is not WebDavSourceConfiguration configuration ||
+            configuration.Connection is not string saved ||
             JsonSerializer.Deserialize<ConnectionSettings>(saved) is not { Location: { } location, Credentials: not null } connection ||
             Connectors.FirstOrDefault(connector => connector.Scheme == folder.SourceType &&
                 connector.Scheme == location.Scheme) is not { } transport)
@@ -119,7 +119,7 @@ public sealed partial class WebDavInternetSource
         }
 
         var listed = configuration.InitialListingComplete;
-        if (listed && !LiveSourceRefreshSettings.IsEnabled(LiveSourceConfiguration.Read(folder.Properties)))
+        if (listed && !configuration.IsEnabled)
         {
             registered[folder.Id] = new(token, transport, connection);
             return;
