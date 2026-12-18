@@ -78,7 +78,7 @@ public sealed partial class WebDavInternetSource
                     Settings = new Dictionary<string, string?>
                     {
                         [ConnectionProperty] = JsonSerializer.Serialize(new ConnectionSettings(location, credentials)),
-                        [LiveSourceConfiguration.IsEnabledProperty] = (fields.Sync.IsChecked == true).ToString()
+                        ["isEnabled"] = (fields.Sync.IsChecked == true).ToString()
                     }
                 };
             }
