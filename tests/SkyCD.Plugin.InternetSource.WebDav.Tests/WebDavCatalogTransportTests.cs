@@ -104,8 +104,11 @@ public sealed class WebDavCatalogTransportTests
             SourceType = "webdav",
             Properties = new Dictionary<string, object?>
             {
-                ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
-                ["skycd.remote_initial_listing_complete"] = true
+                [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new Dictionary<string, object?>
+                {
+                    ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
+                    ["skycd.remote_initial_listing_complete"] = true
+                }
             }
         };
         await source.RegisterAsync(folder, token, CancellationToken.None);
