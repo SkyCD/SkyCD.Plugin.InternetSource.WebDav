@@ -1,3 +1,4 @@
+using SkyCD.Plugin.InternetSource.WebDav.Configuration;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -6,7 +7,6 @@ using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Text;
-using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Builder;
@@ -102,10 +102,20 @@ public sealed class WebDavCatalogTransportTests
         var folder = new CatalogRecord("source", "Shared", CatalogRecordKind.Folder)
         {
             SourceType = "webdav",
-            Properties = new Dictionary<string, object?>
+            Properties = new SkyCD.SDK.Properties.PropertiesCollection
             {
-                ["skycd.remote_connection"] = JsonSerializer.Serialize(new { Location = location, Credentials = Credentials() }),
-                ["skycd.remote_initial_listing_complete"] = true
+                [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
+                {
+                    IsEnabled = false,
+                    ConnectionType = location.Scheme,
+                    Host = location.Host,
+                    Port = location.Port,
+                    Path = location.Path,
+                    Username = Credentials().Username,
+                    Password = Credentials().Password,
+                    Anonymous = Credentials().Anonymous,
+                    InitialListingComplete = true
+                }
             }
         };
         await source.RegisterAsync(folder, token, CancellationToken.None);
