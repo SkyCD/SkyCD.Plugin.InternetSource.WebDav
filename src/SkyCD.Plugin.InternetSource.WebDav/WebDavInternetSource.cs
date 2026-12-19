@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Collections;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using SkyCD.SDK.Services;
@@ -11,7 +12,7 @@ public sealed partial class WebDavInternetSource : SkyCD.SDK.Capabilities.Source
 {
     private readonly ITranslationService? translations;
 
-    public WebDavInternetSource(IPluginIconResolver iconResolver, ICatalogService? catalog = null,
+    public WebDavInternetSource(IPluginIconResolver iconResolver, ICatalogCollection? catalog = null,
         ITranslationService? translations = null)
     {
         ArgumentNullException.ThrowIfNull(iconResolver);

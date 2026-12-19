@@ -1,4 +1,6 @@
 using SkyCD.Plugin.InternetSource.WebDav.Configuration;
+using SkyCD.SDK.Collections;
+using SkyCD.SDK.Models;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -99,7 +101,7 @@ public sealed class WebDavCatalogTransportTests
         var location = Location(new Uri(server.Urls.Single()).Port);
         var source = new WebDavInternetSource(RemoteCatalogTestSetup.Icons, new CatalogWithoutWrites());
         var token = new TestToken();
-        var folder = new CatalogRecord("source", "Shared", CatalogRecordKind.Folder)
+        var folder = new CatalogItem("source", "Shared", CatalogItemKind.Folder)
         {
             SourceType = "webdav",
             Properties = new SkyCD.SDK.Properties.PropertiesCollection
@@ -138,24 +140,34 @@ public sealed class WebDavCatalogTransportTests
 
     private sealed class TestToken : ICatalogMediaToken;
 
-    private sealed class CatalogWithoutWrites : ICatalogService, ICatalogRepository
+    private sealed class CatalogWithoutWrites : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
         public string Id => "test";
-        public ICatalogRepository GetCatalogRepository(string? catalogId = null) => this;
-        public ICatalogRepository CreateTemporaryCatalogRepository() => throw new NotSupportedException();
+        public ICatalog Active => this;
+        public ICatalog CreateTemporary() => throw new NotSupportedException();
+        public ICatalogItemsCollection Items => this;
+        public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
+        public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        ICatalog? ICatalogQueryableCollection<ICatalog>.FindById(string id) => id == Id ? this : null;
+        Type IQueryable.ElementType => typeof(CatalogItem);
+        System.Linq.Expressions.Expression IQueryable.Expression => QueryDocuments().Expression;
+        IQueryProvider IQueryable.Provider => QueryDocuments().Provider;
+        IEnumerator<ICatalog> IEnumerable<ICatalog>.GetEnumerator() => ((IEnumerable<ICatalog>)new ICatalog[] { this }).GetEnumerator();
+        IEnumerator<CatalogItem> IEnumerable<CatalogItem>.GetEnumerator() => QueryDocuments().GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => QueryDocuments().GetEnumerator();
         public void Dispose() { }
 
-        public System.Linq.IQueryable<CatalogRecord> QueryDocuments() => throw new System.NotSupportedException();
+        public System.Linq.IQueryable<CatalogItem> QueryDocuments() => throw new System.NotSupportedException();
 
         public string? OpenedCatalogPath => null;
 
-        public IAsyncEnumerable<CatalogRecord> ReadDocumentsAsync(CancellationToken cancellationToken) =>
+        public IAsyncEnumerable<CatalogItem> GetAll(CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task ReplaceDocumentsAsync(IAsyncEnumerable<CatalogRecord> documents, CancellationToken cancellationToken) =>
+        public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpsertAsync(ICatalogMediaToken token, CatalogRecord record, CancellationToken cancellationToken) =>
+        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
         public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken) =>
