@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.Plugin.InternetSource.WebDav.Configuration;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Models;
@@ -138,7 +139,11 @@ public sealed class WebDavCatalogTransportTests
             files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
     }
 
-    private sealed class TestToken : ICatalogMediaToken;
+    private sealed class TestToken : ILiveSourceWriter
+    {
+        public Task UpsertAsync(CatalogItem record, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task DeleteAsync(string sourceRecordId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 
     private sealed class CatalogWithoutWrites : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
@@ -167,11 +172,7 @@ public sealed class WebDavCatalogTransportTests
         public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
 
-        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 
     [Theory]
