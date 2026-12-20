@@ -2,7 +2,7 @@ using SkyCD.SDK.Capabilities.Sources;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Configuration;
 
-internal sealed class WebDavSourceConfiguration : ILiveSourceConfigurationModel
+internal sealed record WebDavSourceConfiguration : ILiveSourceConfigurationModel
 {
     public bool IsEnabled { get; init; } = true;
 

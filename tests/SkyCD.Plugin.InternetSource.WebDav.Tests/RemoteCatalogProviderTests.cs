@@ -37,8 +37,8 @@ public sealed class RemoteCatalogProviderTests
         var source = new WebDavInternetSource(new RecordingIconResolver());
         Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
         Assert.Contains("webdavs", source.SupportedFolderTypes);
-        using var page = Assert.IsType<PluginConfigurationPage>(await source.GetFormFieldsForCreateAsync(
-            "webdavs", "/catalog.skycd", null));
+        using var page = Assert.IsAssignableFrom<ILiveSourceConfigurationArea>(await source.CreateConfigurationAreaAsync(
+            "webdavs", "/catalog.skycd", null, null));
         var setup = Assert.IsAssignableFrom<StackPanel>(page.Content);
         var sync = Assert.Single(setup.Children.OfType<CheckBox>(), option => Equals(option.Content, "Sync automatically"));
         Assert.False(sync.IsChecked);
@@ -69,15 +69,15 @@ public sealed class RemoteCatalogProviderTests
         var translations = new LithuanianTranslations();
         var provider = new WebDavInternetSource(new RecordingIconResolver(),
             translations: translations);
-        using var page = Assert.IsType<PluginConfigurationPage>(await provider.GetFormFieldsForCreateAsync(
-            "webdav", null, null));
+        using var page = Assert.IsAssignableFrom<ILiveSourceConfigurationArea>(await provider.CreateConfigurationAreaAsync(
+            "webdav", null, null, null));
 
         var catalog = Assert.IsType<EmbeddedTranslationCatalog>(translations.Catalog);
         Assert.Contains("Enter a valid server host and port.", catalog.GetCatalog("en"));
         Assert.Contains(LithuanianTranslations.InvalidServer, catalog.GetCatalog("lt"));
-        var result = await page.AcceptAsync();
-        Assert.False(result.Success);
-        Assert.Equal(LithuanianTranslations.InvalidServer, result.Error);
+        Assert.False(await page.ValidateAsync());
+        var host = Assert.IsAssignableFrom<StackPanel>(page.Content).Children.OfType<TextBox>().First();
+        Assert.Contains(LithuanianTranslations.InvalidServer, DataValidationErrors.GetErrors(host)!);
     }
 
     private sealed class LithuanianTranslations : ITranslationService

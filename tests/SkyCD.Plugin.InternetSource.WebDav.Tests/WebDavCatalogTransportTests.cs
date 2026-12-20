@@ -1,4 +1,3 @@
-using SkyCD.SDK.Capabilities.Sources;
 using SkyCD.Plugin.InternetSource.WebDav.Configuration;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Models;
@@ -101,7 +100,6 @@ public sealed class WebDavCatalogTransportTests
         await server.StartAsync();
         var location = Location(new Uri(server.Urls.Single()).Port);
         var source = new WebDavInternetSource(RemoteCatalogTestSetup.Icons, new CatalogWithoutWrites());
-        var token = new TestToken();
         var folder = new CatalogItem("source", "Shared", CatalogItemKind.Folder)
         {
             SourceType = "webdav",
@@ -121,7 +119,7 @@ public sealed class WebDavCatalogTransportTests
                 }
             }
         };
-        await source.RegisterAsync(folder, token, CancellationToken.None);
+        await source.RegisterAsync(folder, CancellationToken.None);
         Assert.Empty(requests);
 
         var files = Assert.IsAssignableFrom<IRemoteCatalogFileSession>(source);
@@ -134,26 +132,23 @@ public sealed class WebDavCatalogTransportTests
         Assert.Equal("document", Encoding.UTF8.GetString(destination.ToArray()));
         Assert.Equal(new[] { "probe", "file" }, requests);
 
-        await source.UnregisterAsync(token, CancellationToken.None);
+        await source.UnregisterAsync(folder.Id, CancellationToken.None);
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
             files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
     }
 
-    private sealed class TestToken : ILiveSourceWriter
-    {
-        public Task UpsertAsync(CatalogItem record, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        public Task DeleteAsync(string sourceRecordId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-    }
 
     private sealed class CatalogWithoutWrites : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
+        event EventHandler<ICatalog>? IQueryableCollection<ICatalog, string>.Changed { add { } remove { } }
+        event EventHandler<CatalogItem>? IQueryableCollection<CatalogItem, string>.Changed { add { } remove { } }
         public string Id => "test";
         public ICatalog Active => this;
         public ICatalog CreateTemporary() => throw new NotSupportedException();
         public ICatalogItemsCollection Items => this;
         public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-        ICatalog? ICatalogQueryableCollection<ICatalog>.FindById(string id) => id == Id ? this : null;
+        ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
         Type IQueryable.ElementType => typeof(CatalogItem);
         System.Linq.Expressions.Expression IQueryable.Expression => QueryDocuments().Expression;
         IQueryProvider IQueryable.Provider => QueryDocuments().Provider;
