@@ -1,4 +1,3 @@
-using SkyCD.Testing;
 using SkyCD.Plugin.InternetSource.WebDav.Configuration;
 using SkyCD.SDK.Collections;
 using SkyCD.SDK.Models;
@@ -147,7 +146,7 @@ public sealed class WebDavCatalogTransportTests
         public ICatalog Active => this;
         public ICatalog CreateTemporary() => throw new NotSupportedException();
         public ICatalogItemsCollection Items => this;
-        public IActionLogCollection ActionLog { get; } = new InMemoryActionLogCollection();
+
         public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
