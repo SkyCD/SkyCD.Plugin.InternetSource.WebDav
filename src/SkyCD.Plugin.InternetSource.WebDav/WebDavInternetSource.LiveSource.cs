@@ -184,7 +184,7 @@ public sealed partial class WebDavInternetSource
         var listed = configuration.InitialListingComplete;
         if (listed && !configuration.IsEnabled)
         {
-            registered[folder.Id] = new( transport, connection);
+            registered[folder.Id] = new(transport, connection);
             return;
         }
 
@@ -217,7 +217,7 @@ public sealed partial class WebDavInternetSource
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        registered[folder.Id] = new( transport, connection);
+        registered[folder.Id] = new(transport, connection);
     }
 
     private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
@@ -286,6 +286,6 @@ public sealed partial class WebDavInternetSource
         return Task.CompletedTask;
     }
 
-    private sealed record RegisteredConnection( WebDavCatalogConnector Transport, ConnectionSettings Settings);
+    private sealed record RegisteredConnection(WebDavCatalogConnector Transport, ConnectionSettings Settings);
 
 }
