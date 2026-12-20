@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -162,7 +164,7 @@ public sealed partial class WebDavInternetSource
             ["isEnabled"] = syncEnabled.ToString(),
         };
 
-    public async Task RegisterAsync(CatalogItem folder, ICatalogMediaToken token, CancellationToken cancellationToken)
+    public async Task RegisterAsync(CatalogItem folder, CancellationToken cancellationToken)
     {
         var configuration = folder.Properties.GetValue<WebDavSourceConfiguration>(KnownPropertyKeys.LiveSourceConfiguration);
         if (catalog is null || configuration is null ||
@@ -182,7 +184,7 @@ public sealed partial class WebDavInternetSource
         var listed = configuration.InitialListingComplete;
         if (listed && !configuration.IsEnabled)
         {
-            registered[folder.Id] = new(token, transport, connection);
+            registered[folder.Id] = new(transport, connection);
             return;
         }
 
@@ -191,7 +193,7 @@ public sealed partial class WebDavInternetSource
         using var repository = catalog.Active;
         foreach (var record in records.Values)
         {
-            await repository.Items.UpsertAsync(token, record, cancellationToken).ConfigureAwait(false);
+            await repository.Items.UpsertAsync(record, cancellationToken).ConfigureAwait(false);
         }
 
         await foreach (var record in repository.Items.GetAll(cancellationToken).ConfigureAwait(false))
@@ -199,13 +201,13 @@ public sealed partial class WebDavInternetSource
             if (Equals(record.Properties.GetValueOrDefault(SourceFolderId), folder.Id) &&
                 record.Properties.GetValueOrDefault(RemoteRecordId) is string id && !records.ContainsKey(id))
             {
-                await repository.Items.DeleteAsync(token, id, cancellationToken).ConfigureAwait(false);
+                await repository.Items.DeleteAsync(record.Id, cancellationToken).ConfigureAwait(false);
             }
         }
 
         if (!listed)
         {
-            await repository.Items.UpsertAsync(token, folder with
+            await repository.Items.UpsertAsync(folder with
             {
                 Properties = new SkyCD.SDK.Properties.PropertiesCollection
                 {
@@ -215,7 +217,7 @@ public sealed partial class WebDavInternetSource
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        registered[folder.Id] = new(token, transport, connection);
+        registered[folder.Id] = new(transport, connection);
     }
 
     private sealed record ConnectionSettings(RemoteLocation Location, RemoteCredentials Credentials);
@@ -254,6 +256,7 @@ public sealed partial class WebDavInternetSource
                     ? new Dictionary<string, object?>(sourceProperties) : new Dictionary<string, object?>();
                 var transferPath = "/" + folderId + connection.Location.Path.TrimEnd('/') + "/" + path;
                 properties[RemoteRecordId] = transferPath;
+                properties[KnownPropertyKeys.LiveSourceRecordId] = transferPath;
                 properties[SourceFolderId] = folderId;
                 properties["RealPath"] = entry.DirectoryPath;
                 if (entry.ModifiedUtc is { } modified)
@@ -261,8 +264,12 @@ public sealed partial class WebDavInternetSource
                     properties["FileDateTime"] = modified.ToString("O", CultureInfo.InvariantCulture);
                 }
 
-                records[transferPath] = new CatalogItem(transferPath, entry.Name, CatalogItemKind.File)
+                const string pluginId = "SkyCD.Plugin.InternetSource.WebDav";
+                var identity = $"4:live{pluginId.Length}:{pluginId}{folderId.Length}:{folderId}{transferPath.Length}:{transferPath}";
+                var itemId = "source-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+                records[transferPath] = new CatalogItem(itemId, entry.Name, CatalogItemKind.File)
                 {
+                    ParentId = folderId,
                     Path = path,
                     Size = Math.Max(0, entry.Size),
                     Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
@@ -273,19 +280,12 @@ public sealed partial class WebDavInternetSource
         return records;
     }
 
-    public Task UnregisterAsync(ICatalogMediaToken token, CancellationToken cancellationToken)
+    public Task UnregisterAsync(string folderId, CancellationToken cancellationToken)
     {
-        foreach (var registration in registered)
-        {
-            if (ReferenceEquals(registration.Value.Token, token))
-            {
-                registered.TryRemove(registration);
-            }
-        }
-
+        registered.TryRemove(folderId, out _);
         return Task.CompletedTask;
     }
 
-    private sealed record RegisteredConnection(ICatalogMediaToken Token, WebDavCatalogConnector Transport, ConnectionSettings Settings);
+    private sealed record RegisteredConnection(WebDavCatalogConnector Transport, ConnectionSettings Settings);
 
 }

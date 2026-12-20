@@ -100,7 +100,6 @@ public sealed class WebDavCatalogTransportTests
         await server.StartAsync();
         var location = Location(new Uri(server.Urls.Single()).Port);
         var source = new WebDavInternetSource(RemoteCatalogTestSetup.Icons, new CatalogWithoutWrites());
-        var token = new TestToken();
         var folder = new CatalogItem("source", "Shared", CatalogItemKind.Folder)
         {
             SourceType = "webdav",
@@ -120,7 +119,7 @@ public sealed class WebDavCatalogTransportTests
                 }
             }
         };
-        await source.RegisterAsync(folder, token, CancellationToken.None);
+        await source.RegisterAsync(folder, CancellationToken.None);
         Assert.Empty(requests);
 
         var files = Assert.IsAssignableFrom<IRemoteCatalogFileSession>(source);
@@ -133,12 +132,11 @@ public sealed class WebDavCatalogTransportTests
         Assert.Equal("document", Encoding.UTF8.GetString(destination.ToArray()));
         Assert.Equal(new[] { "probe", "file" }, requests);
 
-        await source.UnregisterAsync(token, CancellationToken.None);
+        await source.UnregisterAsync(folder.Id, CancellationToken.None);
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
             files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
     }
 
-    private sealed class TestToken : ICatalogMediaToken;
 
     private sealed class CatalogWithoutWrites : ICatalogCollection, ICatalog, ICatalogItemsCollection
     {
@@ -148,6 +146,7 @@ public sealed class WebDavCatalogTransportTests
         public ICatalog Active => this;
         public ICatalog CreateTemporary() => throw new NotSupportedException();
         public ICatalogItemsCollection Items => this;
+
         public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
@@ -169,11 +168,7 @@ public sealed class WebDavCatalogTransportTests
         public Task ReplaceAsync(IAsyncEnumerable<CatalogItem> documents, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
-        public Task UpsertAsync(ICatalogMediaToken token, CatalogItem record, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
 
-        public Task DeleteAsync(ICatalogMediaToken token, string sourceRecordId, CancellationToken cancellationToken) =>
-            throw new NotSupportedException();
     }
 
     [Theory]
