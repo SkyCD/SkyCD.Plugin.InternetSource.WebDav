@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -191,7 +193,7 @@ public sealed partial class WebDavInternetSource
         using var repository = catalog.Active;
         foreach (var record in records.Values)
         {
-            await repository.Items.UpsertAsync(record.InSourceFolder("SkyCD.Plugin.InternetSource.WebDav", folder.Id), cancellationToken).ConfigureAwait(false);
+            await repository.Items.UpsertAsync(record, cancellationToken).ConfigureAwait(false);
         }
 
         await foreach (var record in repository.Items.GetAll(cancellationToken).ConfigureAwait(false))
@@ -254,6 +256,7 @@ public sealed partial class WebDavInternetSource
                     ? new Dictionary<string, object?>(sourceProperties) : new Dictionary<string, object?>();
                 var transferPath = "/" + folderId + connection.Location.Path.TrimEnd('/') + "/" + path;
                 properties[RemoteRecordId] = transferPath;
+                properties[KnownPropertyKeys.LiveSourceRecordId] = transferPath;
                 properties[SourceFolderId] = folderId;
                 properties["RealPath"] = entry.DirectoryPath;
                 if (entry.ModifiedUtc is { } modified)
@@ -261,8 +264,12 @@ public sealed partial class WebDavInternetSource
                     properties["FileDateTime"] = modified.ToString("O", CultureInfo.InvariantCulture);
                 }
 
-                records[transferPath] = new CatalogItem(transferPath, entry.Name, CatalogItemKind.File)
+                const string pluginId = "SkyCD.Plugin.InternetSource.WebDav";
+                var identity = $"4:live{pluginId.Length}:{pluginId}{folderId.Length}:{folderId}{transferPath.Length}:{transferPath}";
+                var itemId = "source-" + Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
+                records[transferPath] = new CatalogItem(itemId, entry.Name, CatalogItemKind.File)
                 {
+                    ParentId = folderId,
                     Path = path,
                     Size = Math.Max(0, entry.Size),
                     Properties = new SkyCD.SDK.Properties.PropertiesCollection(properties)
