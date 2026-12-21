@@ -1,14 +1,13 @@
 using System;
-using SkyCD.SDK.Collections;
+using SkyCD.SDK.Database.Catalog;
 using System.Collections.Generic;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.SDK.UI;
 
 namespace SkyCD.Plugin.InternetSource.WebDav;
 
-public sealed partial class WebDavInternetSource : SkyCD.SDK.Capabilities.Sources.ILiveSource, SkyCD.SDK.Capabilities.IHasSecretProperties, IRemoteCatalogFileSession
+public sealed partial class WebDavInternetSource : SkyCD.SDK.Sources.Live.IInternetSourceCapability, SkyCD.SDK.Database.Catalog.Properties.Security.IHasSecretProperties, IDisposable
 {
     private readonly ITranslationService? translations;
 

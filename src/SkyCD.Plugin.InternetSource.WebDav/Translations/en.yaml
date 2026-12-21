@@ -5,3 +5,15 @@ errors:
   directory_missing: "WebDAV folder „{0}“ was not found."
   invalid_server: "Enter a valid server host and port."
   setup_failed: "WebDAV setup failed: {0}"
+
+exceptions:
+  sky_cd:
+    plugin:
+      internet_source:
+        web_dav:
+          exceptions:
+            remote_authentication_exception: "{0} authentication failed. Check the user name and password."
+            remote_connection_exception: "Could not connect to the {0} server {1}."
+            remote_directory_not_found_exception: "The remote directory was not found: {0}"
+            remote_listing_not_supported_exception: "The {0} server did not return a directory listing for '{1}'."
+            remote_platform_not_supported_exception: "{0} sources are only supported on Windows."

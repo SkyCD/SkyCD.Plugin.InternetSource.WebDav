@@ -1,14 +1,14 @@
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using System.Threading.Tasks;
 using Avalonia.Controls;
-using SkyCD.SDK.Capabilities.Configuration;
-using SkyCD.SDK.Capabilities.Sources;
+using SkyCD.SDK.UI.Configuration;
+using SkyCD.SDK.Sources.Live;
+using SkyCD.SDK.Sources.Live.Configuration;
 using System.Linq;
 using System.Collections.Generic;
 using Avalonia.Media;
-using SkyCD.Plugin.InternetSource.WebDav.Sources;
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
+using SkyCD.SDK.UI;
 using Xunit;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
@@ -35,7 +35,7 @@ public sealed class RemoteCatalogProviderTests
     public async Task LiveSourceCreatesSetupWithAutomaticSyncDisabled()
     {
         var source = new WebDavInternetSource(new RecordingIconResolver());
-        Assert.Equal(LiveSourceType.InternetSource, Assert.IsAssignableFrom<ILiveSource>(source).Type);
+        Assert.IsAssignableFrom<IInternetSourceCapability>(source);
         Assert.Contains("webdavs", source.SupportedFolderTypes);
         using var page = Assert.IsAssignableFrom<ILiveSourceConfigurationArea>(await source.CreateConfigurationAreaAsync(
             "webdavs", "/catalog.skycd", null, null));
@@ -86,7 +86,7 @@ public sealed class RemoteCatalogProviderTests
 
         public void RegisterCatalog(EmbeddedTranslationCatalog catalog) => Catalog = catalog;
 
-        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Capabilities.AutoTranslation.ConfiguredAutomaticTranslator>
+        public System.Collections.Generic.IReadOnlyList<SkyCD.SDK.Localization.AutomaticTranslation.ConfiguredAutomaticTranslator>
             ConfiguredAutomaticTranslators => [];
 
         public System.Threading.Tasks.Task<string> DoAutomaticTranslatationAsync(string serviceId, string text,
