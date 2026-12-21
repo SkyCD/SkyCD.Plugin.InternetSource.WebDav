@@ -125,6 +125,19 @@ public sealed class WebDavCatalogTransportTests
         Assert.Empty(requests);
 
         var files = Assert.IsAssignableFrom<IInternetSourceCapability>(source);
+        var existingItem = new CatalogItem("test", "file one.txt", CatalogItemKind.File)
+        {
+            Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/file one.txt" }
+        };
+        Assert.True(await files.ExistsAsync(existingItem));
+        Assert.False(await files.ExistsAsync(existingItem with
+        {
+            Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/missing.txt" }
+        }));
+        Assert.All(requests, request => Assert.Equal("probe", request));
+        requests.Clear();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => files.ExistsAsync(existingItem, new CancellationToken(true)));
+        Assert.Empty(requests);
         using var destination = new MemoryStream();
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
             files.DownloadAsync(new CatalogItem("test", "file", CatalogItemKind.File) { Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/other/file.txt" } }, destination, CancellationToken.None));
@@ -135,6 +148,7 @@ public sealed class WebDavCatalogTransportTests
         Assert.Equal(new[] { "probe", "file" }, requests);
 
         await source.UnregisterAsync(folder.Id, CancellationToken.None);
+        Assert.False(await files.ExistsAsync(existingItem));
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
             files.DownloadAsync(new CatalogItem("test", "file", CatalogItemKind.File) { Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/file.txt" } }, destination, CancellationToken.None));
     }
