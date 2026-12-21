@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 using global::WebDav;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
+using SkyCD.Plugin.InternetSource.WebDav.Sources;
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Sources;
 

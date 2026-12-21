@@ -1,6 +1,9 @@
+using SkyCD.SDK.Database.Catalog.Properties;
+using SkyCD.SDK.Sources.Live;
 using SkyCD.Plugin.InternetSource.WebDav.Configuration;
-using SkyCD.SDK.Collections;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
+using SkyCD.SDK.Database.Collections;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -15,10 +18,9 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using SkyCD.Plugin.InternetSource.WebDav.Sources;
 using Xunit;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog;
-using SkyCD.SDK.Capabilities.Sources.RemoteCatalog.Exceptions;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Services;
+using SkyCD.Plugin.InternetSource.WebDav.Exceptions;
+
+
 
 namespace SkyCD.Plugin.InternetSource.WebDav.Tests;
 
@@ -103,9 +105,9 @@ public sealed class WebDavCatalogTransportTests
         var folder = new CatalogItem("source", "Shared", CatalogItemKind.Folder)
         {
             SourceType = "webdav",
-            Properties = new SkyCD.SDK.Properties.PropertiesCollection
+            Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection
             {
-                [SkyCD.SDK.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
+                [SkyCD.SDK.Database.Catalog.Properties.KnownPropertyKeys.LiveSourceConfiguration] = new WebDavSourceConfiguration
                 {
                     IsEnabled = false,
                     ConnectionType = location.Scheme,
@@ -122,19 +124,33 @@ public sealed class WebDavCatalogTransportTests
         await source.RegisterAsync(folder, CancellationToken.None);
         Assert.Empty(requests);
 
-        var files = Assert.IsAssignableFrom<IRemoteCatalogFileSession>(source);
+        var files = Assert.IsAssignableFrom<IInternetSourceCapability>(source);
+        var existingItem = new CatalogItem("test", "file one.txt", CatalogItemKind.File)
+        {
+            Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/file one.txt" }
+        };
+        Assert.True(await files.ExistsAsync(existingItem));
+        Assert.False(await files.ExistsAsync(existingItem with
+        {
+            Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/missing.txt" }
+        }));
+        Assert.All(requests, request => Assert.Equal("probe", request));
+        requests.Clear();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => files.ExistsAsync(existingItem, new CancellationToken(true)));
+        Assert.Empty(requests);
         using var destination = new MemoryStream();
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
-            files.CopyFileToAsync("/source/pub/other/file.txt", destination, CancellationToken.None));
+            files.DownloadAsync(new CatalogItem("test", "file", CatalogItemKind.File) { Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/other/file.txt" } }, destination, CancellationToken.None));
         Assert.Empty(requests);
 
-        await files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None);
+        await files.DownloadAsync(new CatalogItem("test", "file", CatalogItemKind.File) { Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/file.txt" } }, destination, CancellationToken.None);
         Assert.Equal("document", Encoding.UTF8.GetString(destination.ToArray()));
         Assert.Equal(new[] { "probe", "file" }, requests);
 
         await source.UnregisterAsync(folder.Id, CancellationToken.None);
+        Assert.False(await files.ExistsAsync(existingItem));
         await Assert.ThrowsAsync<RemoteDirectoryNotFoundException>(() =>
-            files.CopyFileToAsync("/source/pub/docs/file.txt", destination, CancellationToken.None));
+            files.DownloadAsync(new CatalogItem("test", "file", CatalogItemKind.File) { Properties = new() { [KnownPropertyKeys.LiveSourceRecordId] = "/source/pub/docs/file.txt" } }, destination, CancellationToken.None));
     }
 
 
@@ -147,7 +163,7 @@ public sealed class WebDavCatalogTransportTests
         public ICatalog CreateTemporary() => throw new NotSupportedException();
         public ICatalogItemsCollection Items => this;
 
-        public SkyCD.SDK.Properties.PropertiesCollection Properties { get; } = new();
+        public SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection Properties { get; } = new();
         public Task SaveAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         ICatalog? IQueryableCollection<ICatalog, string>.FindById(string id) => id == Id ? this : null;
         Type IQueryable.ElementType => typeof(CatalogItem);
@@ -480,7 +496,7 @@ public sealed class WebDavCatalogTransportTests
             connector.Connect(Location(2121), Credentials(wrongPassword), CancellationToken.None));
 
         Assert.Equal(
-            RemoteCatalogMessages.Provider.Get(RemoteCatalogMessageKeys.WebDavAuthenticationFailed),
+            "WEBDAV authentication failed. Check the user name and password.",
             exception.Message);
         Assert.DoesNotContain(wrongPassword, exception.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(Password, exception.ToString(), StringComparison.Ordinal);
@@ -524,7 +540,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteListingNotSupportedException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.Equal(
-            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavListingNotSupported, "/pub/docs"),
+            string.Format("The WEBDAV server did not return a directory listing for '{0}'.", "/pub/docs"),
             exception.Message);
     }
 
@@ -567,7 +583,7 @@ public sealed class WebDavCatalogTransportTests
         var exception = Assert.Throws<RemoteConnectionException>(() => session.ListDirectory("/pub/docs"));
 
         Assert.StartsWith(
-            RemoteCatalogMessages.Provider.Format(RemoteCatalogMessageKeys.WebDavConnectionFailed, "127.0.0.1:2121"),
+            string.Format("Could not connect to the WEBDAV server {0}.", "127.0.0.1:2121"),
             exception.Message,
             StringComparison.Ordinal);
         Assert.Contains("503", exception.Message, StringComparison.Ordinal);
